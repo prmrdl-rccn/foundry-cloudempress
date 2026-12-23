@@ -15,6 +15,15 @@ export class MothershipItem extends Item {
     const data = itemData.system;
   }
 
+  /** @override */
+  async _preUpdate(changes, options, user) {
+    //marking armor as broken unequips it
+    if (this.type === "armor" && foundry.utils.getProperty(changes, "system.broken") === true) {
+      foundry.utils.setProperty(changes, "system.equipped", false);
+    }
+    return super._preUpdate(changes, options, user);
+  }
+
   static chatListeners(html) {
     html.on('click', '.use-skill', this._onChatUseSkill.bind(this));
   }

@@ -1,12 +1,12 @@
 {
   "id": "cloudempress",
+  "type": "system",
   "title": "Cloud Empress RPG",
   "description": "An ecological science fantasy RPG system for FoundryVTT, powered by the Panic Engine.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "compatibility": {
-    "minimum": "12",
-    "verified": "12",
-    "maximum": "12"
+    "minimum": "14",
+    "verified": "14.371"
   },
   "esmodules": [
     "module/mosh.js"
@@ -16,7 +16,7 @@
   ],
   "packs": [
     {
-      "name": "Cloud Empress Rolltables",
+      "name": "CloudEmpressRolltables",
       "label": "Cloud Empress Rolltables",
       "type": "RollTable",
       "system": "cloudempress",
@@ -118,7 +118,7 @@
       "name": "macros_triggered_1e",
       "label": "Triggered Macros (1e)",
       "system": "cloudempress",
-      "path": "packs/macros_triggered_1e.db",
+      "path": "packs/macros_triggered_1e",
       "type": "Macro",
       "flags": {},
       "ownership": {
@@ -160,9 +160,9 @@
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "other.stress",
   "url": "https://github.com/prmrdl-rccn/foundry-cloudempress",
-  "manifest": "https://raw.githubusercontent.com/prmrdl-rccn/foundry-cloudempress/0.0.2/system.json",
-  "download": "https://github.com/prmrdl-rccn/foundry-cloudempress/releases/download/0.0.2/foundry-cloudempress.zip",
-  "license": "LICENSE.txt",
+  "manifest": "https://github.com/prmrdl-rccn/foundry-cloudempress/releases/latest/download/system.json",
+  "download": "https://github.com/prmrdl-rccn/foundry-cloudempress/releases/download/0.1.0/foundry-cloudempress.zip",
+  "license": "LICENSE",
   "authors": [
     {
       "name": "prmrdl-rccn",

@@ -34,7 +34,6 @@ export class MothershipActor extends Actor {
       // Migrate intellect -> mind
       updates["system.stats.mind"] = {
         value: system.stats.intellect.value || 30,
-        mod: system.stats.intellect.mod || 0,
         min: 0,
         max: 99,
         label: "Mind",
@@ -47,7 +46,6 @@ export class MothershipActor extends Actor {
       // Migrate combat -> heart
       updates["system.stats.heart"] = {
         value: system.stats.combat.value || 30,
-        mod: system.stats.combat.mod || 0,
         min: 0,
         max: 99,
         label: "Heart",
@@ -60,7 +58,6 @@ export class MothershipActor extends Actor {
       // Migrate sanity -> reality
       updates["system.stats.reality"] = {
         value: system.stats.sanity.value || 25,
-        mod: system.stats.sanity.mod || 0,
         min: 0,
         max: 99,
         label: "Reality",
@@ -120,7 +117,7 @@ export class MothershipActor extends Actor {
       let damageReduction = 0;
       //count values
       for (const armor of this.items.filter(i => i.type === "armor")) {
-        if (armor.system?.equipped) {
+        if (armor.system?.equipped && !armor.system?.broken) {
           armorPoints += Number(armor.system.armorPoints ?? 0);
           damageReduction += Number(armor.system.damageReduction ?? 0);
         }
@@ -160,7 +157,7 @@ export class MothershipActor extends Actor {
       let damageReduction = 0;
       //count values
       for (const armor of this.items.filter(i => i.type === "armor")) {
-        if (armor.system?.equipped) {
+        if (armor.system?.equipped && !armor.system?.broken) {
           armorPoints += Number(armor.system.armorPoints ?? 0);
           damageReduction += Number(armor.system.damageReduction ?? 0);
         }
@@ -836,6 +833,15 @@ export class MothershipActor extends Actor {
         //log second die
         console.log(`Death save triggered curse roll: ${parsedRollResult2.total}`);
       }
+    //if this is a failed panic check, roll a separate 1d10 on the panic table (rulebook: the check and the table are two rolls)
+      if (specialRoll === 'panicCheck' && !parsedRollResult.success) {
+        let rollString2 = '1d10';
+        rollResult2 = await new Roll(rollString2).evaluate();
+        parsedRollResult2 = this.parseRollResult(rollString2, rollResult2, false, false, null, null, 'panicTable');
+        secondRoll = true;
+        tableResultNumber = parsedRollResult2.total;
+        console.log(`Panic check failed, rolled on panic table: ${parsedRollResult2.total}`);
+      }
     //if this is a maintenance check, we need to roll again if a failure
       //roll a second die if needed
       if (!parsedRollResult.success && specialRoll === 'maintenanceCheck') {
@@ -925,14 +931,14 @@ export class MothershipActor extends Actor {
       //prepare template
       messageTemplate = 'systems/cloudempress/templates/chat/rollTable.html';
       //render template
-      messageContent = await renderTemplate(messageTemplate, messageData);
+      messageContent = await foundry.applications.handlebars.renderTemplate(messageTemplate, messageData);
       //make message
       let macroMsg = await rollResult.toMessage({
         id: chatId,
         user: game.user.id,
       speaker: {
         actor: this.id,
-        token: this.token,
+        token: this.token?.id ?? null,
         alias: this.name
       },
         content: messageContent
@@ -966,7 +972,7 @@ export class MothershipActor extends Actor {
       let buttonDesc = ``;
       //create HTML for this window
         //header
-      let dialogDesc = await renderTemplate('systems/cloudempress/templates/dialogs/skill-check-stat-selection-dialog.html');
+      let dialogDesc = await foundry.applications.handlebars.renderTemplate('systems/cloudempress/templates/dialogs/skill-check-stat-selection-dialog.html');
         //create button header if needed
         if (!rollString) {
         buttonDesc = `<div class="macro_prompt">` + game.i18n.localize("Mosh.SelectYourRollType") + `</div>`;
@@ -1234,7 +1240,7 @@ export class MothershipActor extends Actor {
       let buttonDesc = ``;
       //create HTML for this window
         //header
-        let skillHeader = await renderTemplate('systems/cloudempress/templates/dialogs/choose-skill-dialog-header.html');
+        let skillHeader = await foundry.applications.handlebars.renderTemplate('systems/cloudempress/templates/dialogs/choose-skill-dialog-header.html');
         //skill template
         let skillRow = `
         <label for="[RADIO_ID]">
@@ -1440,6 +1446,7 @@ export class MothershipActor extends Actor {
     let damageResult = null;
     let parsedDamageResult = null;
     let critFail = false;
+    let stressPanic = false;
     let critMod = ``;
     let outcomeVerb = ``;
     let flavorText = ``;
@@ -1476,9 +1483,9 @@ export class MothershipActor extends Actor {
         checkCrit = false;
         //lets figure out the actors worst save and update this roll accordingly
           //get current save values
-          let realitySave = Number(this.system.stats.reality.value) + Number(this.system.stats.reality.mod || 0);
-          let fearSave = Number(this.system.stats.fear.value) + Number(this.system.stats.fear.mod || 0);
-          let bodySave = Number(this.system.stats.body.value) + Number(this.system.stats.body.mod || 0);
+          let realitySave = Number(this.system.stats.reality.value);
+          let fearSave = Number(this.system.stats.fear.value);
+          let bodySave = Number(this.system.stats.body.value);
           //get the lowest value
       let minSave = Math.min(realitySave, fearSave, bodySave);
           //set attribute to the first one matching the lowest (since actor may have 2 with the lowest)
@@ -1632,13 +1639,13 @@ export class MothershipActor extends Actor {
           user: game.user.id,
           speaker: {
             actor: this.id,
-            token: this.token,
+            token: this.token?.id ?? null,
             alias: this.name
           }
         };
         //create message
         const template = 'systems/cloudempress/templates/chat/rollCheck.html';
-        const content = await renderTemplate(template, messageData);
+        const content = await foundry.applications.handlebars.renderTemplate(template, messageData);
         chatData.content = content;
         await ChatMessage.create(chatData);
       //log what was done
@@ -1650,8 +1657,6 @@ export class MothershipActor extends Actor {
     if (!rollTargetOverride) {
       //retrieve the attribute
       rollTarget = this.system.stats[attribute].value
-      //add the mod value
-      rollTarget = Number(rollTarget) + (Number(this.system.stats[attribute].mod) || 0);
       //add the skill value
       rollTarget = Number(rollTarget) + Number(skillValue || 0);
     } else {
@@ -1737,6 +1742,7 @@ export class MothershipActor extends Actor {
             //increase stress by 1 and retrieve the flavor text from the result
             let addStress = await this.modifyActor('system.other.stress.value', 1, null, false);
             flavorText = addStress[1];
+            stressPanic = addStress[3];
           }
             //if critical failure, make sure to ask for panic check
             if (parsedRollResult.critical === true) {
@@ -1786,6 +1792,7 @@ export class MothershipActor extends Actor {
               //increase stress by 1 and retrieve the flavor text from the result
               let addStress = await this.modifyActor('system.other.stress.value', 1, null, false);
               flavorText = addStress[1];
+              stressPanic = addStress[3];
             }
               //if critical failure, make sure to ask for panic check
               if (parsedRollResult.critical === true) {
@@ -1853,14 +1860,17 @@ export class MothershipActor extends Actor {
         attributeLabel = this.system.stats[attribute].label;
         //message header
         msgHeader = this.system.stats[attribute].rollLabel;
-        //set header image
-        msgImgPath = 'systems/cloudempress/images/icons/ui/attributes/' + attribute + '.png';
+        //set header image (saves have no icon, so their card is shown without one)
+        if (['mind', 'heart', 'strength', 'speed'].includes(attribute)) {
+          msgImgPath = 'systems/cloudempress/images/icons/ui/attributes/' + attribute + '.png';
+        }
         //prep text based on success or failure
         if (parsedRollResult.success === false && this.type === 'character') {
           if (game.settings.get('cloudempress', 'autoStress')) { //If the automatic stress option is enabled
             //increase stress by 1 and retrieve the flavor text from the result
             let addStress = await this.modifyActor('system.other.stress.value', 1, null, false);
             flavorText = addStress[1];
+            stressPanic = addStress[3];
           }
             //if critical failure, make sure to ask for panic check
             if (parsedRollResult.critical === true) {
@@ -1888,19 +1898,20 @@ export class MothershipActor extends Actor {
         comparisonText: comparisonText,
         needsDesc: needsDesc,
         woundEffect: woundEffect,
-        critFail: critFail
+        critFail: critFail,
+        showPanicButton: critFail || stressPanic
       };
       //prepare template
       messageTemplate = 'systems/cloudempress/templates/chat/rollCheck.html';
       //render template
-      messageContent = await renderTemplate(messageTemplate, messageData);
+      messageContent = await foundry.applications.handlebars.renderTemplate(messageTemplate, messageData);
       //make message
       let macroMsg = await rollResult.toMessage({
         id: chatId,
         user: game.user.id,
       speaker: {
         actor: this.id,
-        token: this.token,
+        token: this.token?.id ?? null,
         alias: this.name
       },
         content: messageContent
@@ -1926,6 +1937,7 @@ export class MothershipActor extends Actor {
   //central function to modify actors | TAKES 'system.other.stress.value',-1,'-1d5',true | RETURNS change details, and optional chat message
   async modifyActor(fieldAddress, modValue, modRollString, outputChatMsg) {
     //init vars
+    let stressPanic = false;
     let messageTemplate = ``;
     let messageContent = ``;
     let fieldPrefix = ``;
@@ -2075,12 +2087,12 @@ export class MothershipActor extends Actor {
         msgOutcome = 'The end draws near . . .';
           } else if (msgAction === 'pastFloor' || msgAction === 'pastCeiling') {
         msgOutcome = this.getFlavorText('attribute', fieldId, msgAction);
-          //set message outcome for stress going from < 20 to > 20
+          //set message outcome for stress going from below max to past max
           } else if (fieldId === 'stress' && modifyCurrent < modifyMaximum && modifySurplus > 0) {
-        msgOutcome = this.getFlavorText('attribute', fieldId, msgAction) + ` ` + fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>. <strong>Reduce the most relevant Stat or Save by ${modifySurplus}</strong>.`;
-          //set message outcome for stress going from 20 to > 20
+        msgOutcome = fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>.`;
+          //set message outcome for stress already at max and going past it
           } else if (fieldId === 'stress' && modifyCurrent === modifyMaximum && modifySurplus > 0) {
-        msgOutcome = this.getFlavorText('attribute', fieldId, msgAction) + ` <strong>Reduce the most relevant Stat or Save by ${modifySurplus}</strong>.`;
+        msgOutcome = this.getFlavorText('attribute', fieldId, msgAction);
           //set default message outcome
           } else if (msgAction === 'increase' || msgAction === 'decrease') {
             msgOutcome = fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>.`;
@@ -2093,6 +2105,11 @@ export class MothershipActor extends Actor {
           } else {
         msgOutcome = this.getFlavorText('attribute', fieldId, msgAction) + ` ` + fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>.`;
           }
+        //rulebook: at 10 Stress, taking more Stress means making a Panic Check instead (one check, however much overflows)
+        if (fieldId === 'stress' && modifySurplus > 0 && this.type === 'character') {
+          stressPanic = true;
+          msgOutcome += `<br><br><strong>${game.i18n.localize("Mosh.StressPanicNote")}</strong>`;
+        }
         //push message if asked
         if (outputChatMsg) {
           //generate chat message
@@ -2103,19 +2120,20 @@ export class MothershipActor extends Actor {
               msgImgPath: msgImgPath,
               msgFlavor: msgFlavor,
               msgOutcome: msgOutcome,
-              halfDamage: halfDamage
+              halfDamage: halfDamage,
+              stressPanic: stressPanic
             };
             //prepare template
             messageTemplate = 'systems/cloudempress/templates/chat/modifyActor.html';
             //render template
-            messageContent = await renderTemplate(messageTemplate, messageData);
+            messageContent = await foundry.applications.handlebars.renderTemplate(messageTemplate, messageData);
             //push message
             ChatMessage.create({
               id: chatId,
               user: game.user.id,
           speaker: {
             actor: this.id,
-            token: this.token,
+            token: this.token?.id ?? null,
             alias: this.name
           },
               content: messageContent
@@ -2126,7 +2144,7 @@ export class MothershipActor extends Actor {
         //log what was done
         console.log(`Modified actor: ${this.name}, with: fieldAddress:${fieldAddress}, modValue:${modValue}, modRollString:${modRollString}, outputChatMsg:${outputChatMsg}`);      
         //return modification values
-      return [msgFlavor, msgOutcome, msgChange];
+      return [msgFlavor, msgOutcome, msgChange, stressPanic];
       //calculate change from the modRollString
       } else {
         //roll the dice
@@ -2214,18 +2232,23 @@ export class MothershipActor extends Actor {
                 //set message outcome for past ceiling or floor
                 } else if (msgAction === 'pastFloor' || msgAction === 'pastCeiling') {
         msgOutcome = this.getFlavorText('attribute', fieldId, msgAction);
-                //set message outcome for stress going from < 20 to > 20
+                //set message outcome for stress going from below max to past max
                 } else if (fieldId === 'stress' && modifyCurrent < modifyMaximum && modifySurplus > 0) {
-        msgOutcome = this.getFlavorText('attribute', fieldId, msgAction) + ` ` + fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>. <strong>Reduce the most relevant Stat or Save by ${modifySurplus}</strong>.`;
-                //set message outcome for stress going from 20 to > 20
+        msgOutcome = fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>.`;
+                //set message outcome for stress already at max and going past it
                 } else if (fieldId === 'stress' && modifyCurrent === modifyMaximum && modifySurplus > 0) {
-        msgOutcome = this.getFlavorText('attribute', fieldId, msgAction) + ` <strong>Reduce the most relevant Stat or Save by ${modifySurplus}</strong>.`;
+        msgOutcome = this.getFlavorText('attribute', fieldId, msgAction);
                 //set default message outcome
                 } else if (msgAction === 'increase' || msgAction === 'decrease') {
                   msgOutcome = fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>.`;
                 } else {
         msgOutcome = this.getFlavorText('attribute', fieldId, msgAction) + ` ` + fieldPrefix + fieldLabel.reduce((a, v) => a[v], this) + ` ` + msgChange + ` from <strong>${modifyCurrent}</strong> to <strong>${modifyNew}</strong>.`;
                 }
+            //rulebook: at 10 Stress, taking more Stress means making a Panic Check instead (one check, however much overflows)
+            if (fieldId === 'stress' && modifySurplus > 0 && this.type === 'character') {
+              stressPanic = true;
+              msgOutcome += `<br><br><strong>${game.i18n.localize("Mosh.StressPanicNote")}</strong>`;
+            }
             //push message if asked
             if (outputChatMsg) {
               //generate chat message
@@ -2238,19 +2261,20 @@ export class MothershipActor extends Actor {
                   msgFlavor: msgFlavor,
                   modRollString: modRollString,
                   msgOutcome: msgOutcome,
-                  halfDamage: halfDamage
+                  halfDamage: halfDamage,
+              stressPanic: stressPanic
                 };
                 //prepare template
                 messageTemplate = 'systems/cloudempress/templates/chat/modifyActor.html';
                 //render template
-                messageContent = await renderTemplate(messageTemplate, messageData);
+                messageContent = await foundry.applications.handlebars.renderTemplate(messageTemplate, messageData);
                 //make message
                 let macroMsg = await rollResult.toMessage({
                   id: chatId,
                   user: game.user.id,
           speaker: {
             actor: this.id,
-            token: this.token,
+            token: this.token?.id ?? null,
             alias: this.name
           },
                   content: messageContent
@@ -2261,7 +2285,7 @@ export class MothershipActor extends Actor {
                   //log what was done
                   console.log(`Modified actor: ${this.name}, with: fieldAddress:${fieldAddress}, modValue:${modValue}, modRollString:${modRollString}, outputChatMsg:${outputChatMsg}`);     
                   //return modification values
-          return [msgFlavor, msgOutcome, msgChange];
+          return [msgFlavor, msgOutcome, msgChange, stressPanic];
                   //wait for dice
                   await game.dice3d.waitFor3DAnimationByMessageID(chatId);
                 }
@@ -2269,7 +2293,7 @@ export class MothershipActor extends Actor {
             //log what was done
             console.log(`Modified actor: ${this.name}, with: fieldAddress:${fieldAddress}, modValue:${modValue}, modRollString:${modRollString}, outputChatMsg:${outputChatMsg}`);     
             //return modification values
-      return [msgFlavor, msgOutcome, msgChange];
+      return [msgFlavor, msgOutcome, msgChange, stressPanic];
       }
   }
 
@@ -2362,8 +2386,8 @@ export class MothershipActor extends Actor {
     //generate chat message
       //get item name
       let msgHeader = itemData.name;
-      //get item image
-      let msgImgPath = itemData.img;
+      //get item image, using the system item bag instead of core's white default icon
+      let msgImgPath = (!itemData.img || itemData.img === 'icons/svg/item-bag.svg') ? 'systems/cloudempress/images/icons/ui/attributes/item-bag.svg' : itemData.img;
       //prepare data
       let messageData = {
         actor: this,
@@ -2375,14 +2399,14 @@ export class MothershipActor extends Actor {
       //prepare template
       messageTemplate = 'systems/cloudempress/templates/chat/modifyItem.html';
       //render template
-      messageContent = await renderTemplate(messageTemplate, messageData);
+      messageContent = await foundry.applications.handlebars.renderTemplate(messageTemplate, messageData);
       //make message
       ChatMessage.create({
         id: chatId,
         user: game.user.id,
       speaker: {
         actor: this.id,
-        token: this.token,
+        token: this.token?.id ?? null,
         alias: this.name
       },
         content: messageContent
@@ -2512,14 +2536,14 @@ export class MothershipActor extends Actor {
       //prepare template
       messageTemplate = 'systems/cloudempress/templates/chat/reload.html';
       //render template
-      messageContent = await renderTemplate(messageTemplate, messageData);
+      messageContent = await foundry.applications.handlebars.renderTemplate(messageTemplate, messageData);
       //push message
       ChatMessage.create({
         id: chatId,
         user: game.user.id,
         speaker: {
           actor: this.id,
-          token: this.token,
+          token: this.token?.id ?? null,
           alias: this.name
         },
         content: messageContent
@@ -2566,7 +2590,7 @@ export class MothershipActor extends Actor {
       user: game.user.id,
       speaker: {
         actor: this.id,
-        token: this.token,
+        token: this.token?.id ?? null,
         alias: this.name
       },
       content: messageContent
@@ -2619,7 +2643,7 @@ export class MothershipActor extends Actor {
       user: game.user.id,
       speaker: {
         actor: this.id,
-        token: this.token,
+        token: this.token?.id ?? null,
         alias: this.name
       },
       content: messageContent
@@ -2678,7 +2702,7 @@ export class MothershipActor extends Actor {
       user: game.user.id,
       speaker: {
         actor: this.id,
-        token: this.token,
+        token: this.token?.id ?? null,
         alias: this.name
       },
       content: messageContent
@@ -2717,7 +2741,7 @@ export class MothershipActor extends Actor {
       }  
 
       //create pop-up HTML
-      let msgContent = await renderTemplate('systems/cloudempress/templates/dialogs/choose-cover-dialog.html', {
+      let msgContent = await foundry.applications.handlebars.renderTemplate('systems/cloudempress/templates/dialogs/choose-cover-dialog.html', {
           curDR:curDR, 
           curAP:curAP, 
           none_checked: none_checked,
@@ -2800,7 +2824,7 @@ export class MothershipActor extends Actor {
     //wrap the whole thing in a promise, so that it waits for the form to be interacted with
     return new Promise(async (resolve) => {
       //create pop-up HTML
-      let msgContent = await renderTemplate('systems/cloudempress/templates/dialogs/distres-signal-dialog.html');
+      let msgContent = await foundry.applications.handlebars.renderTemplate('systems/cloudempress/templates/dialogs/distres-signal-dialog.html');
       
       //create final dialog data
       const dialogData = {
@@ -3042,7 +3066,7 @@ export class MothershipActor extends Actor {
 
     const chatData = {
       user: game.user.id,
-      speaker: { actor: this.id, token: this.token, alias: this.name }
+      speaker: { actor: this.id, token: this.token?.id ?? null, alias: this.name }
     };
 
     const rollMode = game.settings.get("core", "rollMode");
@@ -3051,7 +3075,7 @@ export class MothershipActor extends Actor {
     }
 
     const template = 'systems/cloudempress/templates/chat/itemRoll.html';
-    const content = await renderTemplate(template, templateData);
+    const content = await foundry.applications.handlebars.renderTemplate(template, templateData);
     chatData.content = content;
     await ChatMessage.create(chatData);
 

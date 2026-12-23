@@ -13,7 +13,7 @@
       </div>
       <!-- CLASS -->
       <div class="">
-        <div class="headerinputtext">{{ localize 'Mosh.CLASS' }}</div>
+        <div class="headerinputtext">{{ localize 'Mosh.CLASS' }} <span class="required-tag">{{ localize 'Mosh.Required' }}</span></div>
         <div class="headerinputfield charname">
 
           <input id="system.class.value" type="text" name="system.class.value" class="noborder" list="class_options"
@@ -31,7 +31,7 @@
 
       <!-- AGE -->
       <div class="">
-        <div class="headerinputtext">{{ localize 'Mosh.AGE' }}</div>
+        <div class="headerinputtext">{{ localize 'Mosh.AGE' }} <span class="required-tag">{{ localize 'Mosh.Required' }}</span></div>
         <div class="headerinputfield charname">
 
           <input id="system.other.age.value" type="text" name="system.other.age.value" class="noborder" list="age_options"
@@ -204,16 +204,7 @@
       </div>
     </div>
 
-    <div class="resource mainstat">
-      <div class="fulllabel mainstatlabel">
-        <span class="smalltext mainstattext" class=" mainstattext" data-key="removepreviousitems"
-          data-label="removepreviousitems">Remove previous items</span>
-      </div>
-      <input checked class="clicable-item checkbox-round circle-input" type="checkbox" name="system.removepreviousitems"
-        id="system.removepreviousitems" value="{{system.removepreviousitems}}" data-dtype="Boolean" />
-    </div>
-
-    <div id="submit" class="resource mainstat">
+    <div id="submit" class="resource mainstat generator-save">
       <div class="mainstatlabel">
         <span class="smalltext mainstattext" data-label="save">
           Save character</span>

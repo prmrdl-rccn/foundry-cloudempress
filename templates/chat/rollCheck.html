@@ -7,7 +7,9 @@
             {{else}}
             <div class="rollweaponh1" >{{{msgHeader}}}</div>
             {{/if}}
+            {{#if msgImgPath}}
             <div class="rollweaponh1img"><img class="roll-image" src="{{{msgImgPath}}}" /></div>
+            {{/if}}
         </div>
         {{#if (compare 'str' specialRoll '!==' 'damage')}}
             {{{parsedRollResult.outcomeHtml}}}
@@ -76,10 +78,16 @@
                 {{else}}
                     {{{flavorText}}}
                 {{/if}}
+                {{#if parsedRollResult.critical}}
+                <div class="crit-note">{{ localize 'Mosh.CriticalSuccessNote' }}</div>
+                {{/if}}
             {{else}}
                 {{{flavorText}}}
                 {{#if critFail}}
-                <br><br>@UUID[Compendium.cloudempress.macros_hotbar_1e.IgWvaabVqzKDzLL4]{Make a Panic Check}
+                <div class="crit-note">{{ localize 'Mosh.CriticalFailureNote' }}</div>
+                {{/if}}
+                {{#if showPanicButton}}
+                <button type="button" class="panic-check-button" data-action="ce-panic-check"><i class="fas fa-bolt"></i> {{ localize 'Mosh.PanicCheck' }}</button>
                 {{/if}}
             {{/if}}
         {{/if}}

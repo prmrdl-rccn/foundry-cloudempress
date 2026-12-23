@@ -82,9 +82,6 @@
               <input class="circle-input" type="text" name="system.stats.mind.value"
                 value="{{system.stats.mind.value}}" data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.mind.mod"
-              value="{{system.stats.mind.mod}}" data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
           </div>
 
           <!-- Heart -->
@@ -97,9 +94,6 @@
               <input class="circle-input" type="text" name="system.stats.heart.value" value="{{system.stats.heart.value}}"
                 data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.heart.mod" value="{{system.stats.heart.mod}}"
-              data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
           </div>
 
           <!-- Strength -->
@@ -112,9 +106,6 @@
               <input class="circle-input" type="text" name="system.stats.strength.value"
                 value="{{system.stats.strength.value}}" data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.strength.mod"
-              value="{{system.stats.strength.mod}}" data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
           </div>
 
           <!-- Speed -->
@@ -127,9 +118,6 @@
               <input class="circle-input" type="text" name="system.stats.speed.value" value="{{system.stats.speed.value}}"
                 data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.speed.mod" value="{{system.stats.speed.mod}}"
-              data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
           </div>
         </div>
       </div>
@@ -147,9 +135,6 @@
               <input class="circle-input" type="text" name="system.stats.reality.value"
                 value="{{system.stats.reality.value}}" data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.reality.mod"
-              value="{{system.stats.reality.mod}}" data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
           </div>
 
           <!-- Fear -->
@@ -162,9 +147,6 @@
               <input class="circle-input" type="text" name="system.stats.fear.value" value="{{system.stats.fear.value}}"
                 data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.fear.mod" value="{{system.stats.fear.mod}}"
-              data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
           </div>
 
           <!-- Body -->
@@ -177,14 +159,21 @@
               <input class="circle-input" type="text" name="system.stats.body.value"
                 value="{{system.stats.body.value}}" data-dtype="Number" />
             </div>
-            <input class="mainstatmod-input" type="text" name="system.stats.body.mod"
-              value="{{system.stats.body.mod}}" data-dtype="Number" />
-            <div class="mainstatmod-title">+</div>
+          </div>
+
+          <!-- Panic Check -->
+          <div class="mainstatwrapper">
+            <div class="resource mainstat rollable panic-roll" title="{{ localize 'Mosh.PanicCheck' }}">
+              <div class="mainstatlabel">
+                <span class="mainstattext panic-check-text">{{ localize 'Mosh.PanicCheck' }}</span>
+              </div>
+              <div class="circle-input panic-check-icon"><i class="fas fa-bolt"></i></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="health grid grid-2col" style="margin-top: 0; grid-template-rows: 76px 77px 72px;">
+      <div class="health grid grid-2col" style="margin-top: 0; grid-template-rows: repeat(3, 1fr);">
           <!-- Health -->
           <div class="resource healthspread minmaxtopstat">
             <label for="system.health.value" class="resource-label minmaxtext">{{ localize 'Mosh.Health' }}</label>
@@ -248,18 +237,21 @@
             </div>
             <div class="healthmaxtext">{{ localize 'Mosh.ArmorPoints' }}</div>
           </div>
-          <!-- JOB CONDITION -->
-          <div class="" style="margin-left: 6px; margin-right: 0px; flex: 0; grid-column-start: 1; grid-column-end: 3;">
-            <div class="resource-label">{{ localize 'Mosh.JobCondition' }}</div>
-            <textarea name="system.other.stressdesc.value" rows="2" class="textarea-input" type="text"
-              data-target="system.other.stressdesc.value" placeholder="" style="height: 65px;">{{system.other.stressdesc.value}}</textarea>
-          </div>
 
           <!-- XP -->
           <!-- <div class="char-pip-button list-roll flex" data-key="xp" data-label="XP" data-max="8"  data-min="0">
             {{{system.xp.html}}}
           </div> -->
 
+      </div>
+
+      <!-- JOB CONDITION -->
+      <div class="jobcondition">
+        <div class="mainstatlabel jobcondition-label">
+          <span class="mainstattext">{{ localize 'Mosh.JobCondition' }}</span>
+        </div>
+        <textarea name="system.other.stressdesc.value" rows="2" class="jobcondition-input"
+          data-target="system.other.stressdesc.value" placeholder="">{{system.other.stressdesc.value}}</textarea>
       </div>
 
     </div>
@@ -295,7 +287,6 @@
       <!-- ARMOR -->
       <ol class="items-list" role="table">
         <li class="item flexrow item-header" role="rowgroup">
-          <div class="item-image" role="cell"></div>
           <div class="skill-stat" style="flex-grow: 2.5;" role="cell">{{ localize 'Mosh.ArmorName' }}</div>
           <div class="skill-stat" role="cell">{{ localize 'Mosh.AP' }}</div>
 		      <div class="skill-stat" role="cell">{{ localize 'Mosh.Speed' }}</div>
@@ -307,14 +298,13 @@
         </li>
         {{#each armors as |armor id|}}
         <li class="item flexrow dropitem" data-item-id="{{armor._id}}" role="rowgroup">
-          <div class="item-image" role="cell"><img src="{{armor.img}}" title="{{armor.name}}" width="24" height="24" /></div>
           <h4 class="skill-name list-roll description-roll" style="flex-grow: 2.55;" role="cell">{{armor.name}}</h4>
           <div class="skill-stat armor-ap list-roll" role="cell">{{armor.system.armorPoints}}</div>
           <div class="skill-stat">{{armor.system.speed}}</div>
-          <div class="skill-stat item-equip" role="cell"><input type="checkbox" name="armor.system.equipped" data-dtype="Boolean"
-              {{checked armor.system.equipped}} /></div>
-          <div class="skill-stat item-equip" role="cell"><input type="checkbox" name="armor.system.broken" data-dtype="Boolean"
-              {{checked armor.system.broken}} /></div>
+          <div class="skill-stat item-equip{{#if armor.system.broken}} equip-disabled{{/if}}" role="cell"
+            {{#if armor.system.broken}}title="{{ localize 'Mosh.BrokenCannotEquip' }}"{{/if}}><input type="checkbox"
+              {{checked armor.system.equipped}} {{#if armor.system.broken}}disabled{{/if}} /></div>
+          <div class="skill-stat item-broken-toggle" role="cell" title="{{ localize 'Mosh.BrokenToggleHint' }}"><input type="checkbox" {{checked armor.system.broken}} /></div>
           <div class="item-controls" role="cell">
             <a class="item-control item-edit" title="{{ localize 'Mosh.EditArmor' }}"><i class="fas fa-edit"></i></a>
             <a class="item-control item-delete" title="{{ localize 'Mosh.DeleteArmor' }}"><i class="fas fa-trash"></i></a>
@@ -326,7 +316,6 @@
       <!-- ITEMS -->
       <ol class="items-list">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat">{{ localize 'Mosh.ItemName' }}</div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.Description' }}</div>
           <div class="item-controls">
@@ -335,7 +324,6 @@
         </li>
         {{#each gear as |item id|}}
         <li class="item flexrow dropitem" data-item-id="{{item._id}}">
-          <div class="item-image"><img src="{{item.img}}" title="{{item.name}}" width="24" height="24" /></div>
           <div class="skill-name list-roll description-roll">{{item.name}}</div>
           <div class="skill-stat description-roll list-roll" style="flex-grow: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; cursor: help;" title="{{stripHTML item.system.description}}">{{stripHTML item.system.description}}</div>
           <div class="item-controls">
@@ -349,7 +337,6 @@
       <!-- SPORES -->
       <ol class="items-list">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat">{{ localize 'Mosh.SporeName' }}</div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.Effect' }}</div>
           <div class="item-controls">
@@ -358,7 +345,6 @@
         </li>
         {{#each spores as |spore id|}}
         <li class="item flexrow dropitem" data-item-id="{{spore._id}}">
-          <div class="item-image"><img src="{{spore.img}}" title="{{spore.name}}" width="24" height="24" /></div>
           <div class="skill-name list-roll description-roll">{{spore.name}}</div>
           <div class="skill-stat description-roll list-roll" style="flex-grow: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; cursor: help;" title="{{stripHTML spore.system.effect}}">{{stripHTML spore.system.effect}}</div>
           <div class="item-controls">
@@ -375,7 +361,6 @@
       <!-- SKILLS -->
       <ol class="items-list" style="margin-bottom : 10px;">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat">{{ localize 'Mosh.SkillName' }}</div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.Description' }}</div>
           <div class="item-controls">
@@ -384,7 +369,6 @@
         </li>
         {{#each skills as |skill id|}}
         <li class="item flexrow dropitem" data-item-id="{{skill._id}}">
-          <div class="item-image"><img src="{{skill.img}}" title="{{skill.name}}" width="24" height="24"/></div>
           <div class="skill-name skill-roll list-roll">{{skill.name}}</div>
           <div class="skill-stat description-roll list-roll" style="flex-grow: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; cursor: help;" title="{{stripHTML skill.system.description}}">{{stripHTML skill.system.description}}</div>
           <div class="item-controls">
@@ -402,7 +386,6 @@
       <!-- Conditions -->
       <ol class="items-list">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat">{{ localize 'Mosh.Condition' }}</div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.Description' }}</div>
           <div class="item-controls">
@@ -411,7 +394,6 @@
         </li>
         {{#each conditions as |condition id|}}
         <li class="item flexrow dropitem" data-item-id="{{condition._id}}">
-          <div class="item-image"><img src="{{condition.img}}" title="{{condition.name}}" width="24" height="24"/></div>
           <div class="skill-name description-roll list-roll">{{condition.name}}</div>
           <div class="skill-stat description-roll list-roll" style="flex-grow: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; cursor: help;" title="{{stripHTML condition.system.description}}">{{stripHTML condition.system.description}}</div>
           <div class="item-controls">
@@ -431,7 +413,6 @@
       <!-- WEAPONS -->
       <ol class="items-list">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.WeaponName' }}</div>
           <div class="skill-stat">{{ localize 'Mosh.Damage' }}</div>
           <div class="skill-stat">{{ localize 'Mosh.Ammo' }}</div>
@@ -444,8 +425,6 @@
 
         {{#each weapons as |weapon id|}}
         <li class="item flexrow dropitem" data-item-id="{{weapon._id}}">
-          <!-- <div class="item-image"><img src="{{skill.img}}" title="{{skill.name}}" width="24" height="24"/></div> -->
-          <div class="item-image"><img src="{{weapon.img}}" title="{{weapon.name}}" width="24" height="24" /></div>
           <div class="skill-name weapon-roll list-roll" style="flex-grow: 2.05;">{{weapon.name}}</div>
           {{#if weapon.system.antiArmor}}
           <div class="skill-stat dmg-roll list-roll">{{weapon.system.damage}} ({{ localize 'Mosh.AntiArmorAcronym' }})</div>
@@ -490,7 +469,6 @@
       <!-- SPELLS -->
       <ol class="items-list">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.SpellName' }}</div>
           <div class="skill-stat">{{ localize 'Mosh.ChalkCost' }}</div>
           <div class="item-controls">
@@ -499,7 +477,6 @@
         </li>
         {{#each spells as |spell id|}}
         <li class="item flexrow dropitem" data-item-id="{{spell._id}}">
-          <div class="item-image"><img src="{{spell.img}}" title="{{spell.name}}" width="24" height="24" /></div>
           <h4 class="skill-name list-roll description-roll" style="flex-grow: 2.05;">{{spell.name}}</h4>
           <div class="skill-stat">{{spell.system.chalkCost}}</div>
           <div class="item-controls">
@@ -513,7 +490,6 @@
       <!-- CRESTS -->
       <ol class="items-list">
         <li class="item flexrow item-header">
-          <div class="item-image"></div>
           <div class="skill-stat">{{ localize 'Mosh.CrestName' }}</div>
           <div class="skill-stat" style="flex-grow: 2;">{{ localize 'Mosh.Effect' }}</div>
           <div class="item-controls">
@@ -522,7 +498,6 @@
         </li>
         {{#each crests as |crest id|}}
         <li class="item flexrow dropitem" data-item-id="{{crest._id}}">
-          <div class="item-image"><img src="{{crest.img}}" title="{{crest.name}}" width="24" height="24" /></div>
           <div class="skill-name list-roll description-roll">{{crest.name}}</div>
           <div class="skill-stat description-roll list-roll" style="flex-grow: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; cursor: help;" title="{{stripHTML crest.system.effect}}">{{stripHTML crest.system.effect}}</div>
           <div class="item-controls">

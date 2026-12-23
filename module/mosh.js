@@ -61,10 +61,9 @@ Hooks.once('init', async function () {
 
 
   // Register sheet application classes
-  Actors.unregisterSheet("core", ActorSheet);
+  const { Actors, Items } = foundry.documents.collections;
   Actors.registerSheet("cloudempress", MothershipActorSheet, {types: ['character'], makeDefault: true});
-  Actors.registerSheet("cloudempress", MothershipCreatureSheet, {types: ['creature'], makeDefault: false});
-  Items.unregisterSheet("core", ItemSheet);
+  Actors.registerSheet("cloudempress", MothershipCreatureSheet, {types: ['creature'], makeDefault: true});
   Items.registerSheet("cloudempress", MothershipClassSheet, {types: ['class'], makeDefault: true});
   Items.registerSheet("cloudempress", MothershipAgeSheet, {types: ['age'], makeDefault: true});
   Items.registerSheet("cloudempress", MothershipSkillSheet, {types: ['skill'], makeDefault: true});
@@ -197,6 +196,20 @@ Hooks.once('diceSoNiceReady', (dice3d) => {
     }
   )
 })
+
+//wire up the Panic Check button shown on critical failures
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  html.querySelectorAll('[data-action="ce-panic-check"]').forEach(button => {
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      const actor = ChatMessage.getSpeakerActor(message.speaker);
+      if (!actor) return ui.notifications.warn("Could not find the character who made this roll.");
+      if (!actor.isOwner) return ui.notifications.warn(`Only the owner of ${actor.name} can roll their Panic Check.`);
+      button.disabled = true;
+      await actor.rollTable('panicCheck', '1d10', null, null, null, null, null);
+    });
+  });
+});
 
 //set initial things when creating an actor
 Hooks.on("preCreateActor", (document, createData, options, userId) => {
@@ -538,7 +551,7 @@ async function noShipSelected() {
       ]
     };
     //render dialog
-    const dialog = foundry.applications.api.DialogV2(dialogData).render({force: true});
+    const dialog = new foundry.applications.api.DialogV2(dialogData).render({force: true});
     //log what was done
     console.log(`Told the user that no character was selected.`);
   });
