@@ -1,4 +1,4 @@
-export class DLActorGenerator extends FormApplication {
+export class DLActorGenerator extends foundry.appv1.api.FormApplication {
    static get defaultOptions() {
       const options = super.defaultOptions;
       options.id = 'sheet-modifiers';
@@ -28,7 +28,8 @@ export class DLActorGenerator extends FormApplication {
       //if (this.object.system.class.uuid != null){
       //   this.updateClass(this.object.system.class.uuid);
       //}
-      let data = this.object;
+      //work on a copy: the generator must not change the character until it's saved
+      let data = this.object.toObject(false);
 
       data.system.class = [];
       data.system.class.value = "";
@@ -50,42 +51,43 @@ export class DLActorGenerator extends FormApplication {
          html.find(`input[id="${id}"]`).prop('hidden', false);
          html.find(`input[id="${id}"]`).prop('value', roll.total);
       }
+      this.updateGeneratorButtons();
    }
 
 
    /* todo: remove pre-defined values and set the values as configuration /maybe part of class-item¿? */
    async rollStrength(html) {
-      this.rollDices("2d10+20", html, `system.stats.strength.value`, game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("2d10+20", html, `system.stats.strength.value`, game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Strength")
       }))
    }
    async rollSpeed(html) {
-      this.rollDices("2d10+20", html, `system.stats.speed.value`,  game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("2d10+20", html, `system.stats.speed.value`,  game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Speed")
       }))
    }
    async rollMind(html) {
-      this.rollDices("2d10+20", html, `system.stats.mind.value`, game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("2d10+20", html, `system.stats.mind.value`, game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Mind")
       }))
    }
    async rollHeart(html) {
-      this.rollDices("2d10+20", html, `system.stats.heart.value`,  game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("2d10+20", html, `system.stats.heart.value`,  game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Heart")
       }))
    }
    async rollReality(html) {
-      this.rollDices("1d10+20", html, `system.stats.reality.value`,  game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("1d10+20", html, `system.stats.reality.value`,  game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Reality")
       }))
    }
    async rollFear(html) {
-      this.rollDices("1d10+20", html, `system.stats.fear.value`,  game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("1d10+20", html, `system.stats.fear.value`,  game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Fear")
       }))
    }
    async rollBody(html) {
-      this.rollDices("1d10+20", html, `system.stats.body.value`,  game.i18n.format("Mosh.RollingForGeneric",{
+      return this.rollDices("1d10+20", html, `system.stats.body.value`,  game.i18n.format("Mosh.RollingForGeneric",{
          name:game.i18n.localize("Mosh.Body")
       }))
    }
@@ -116,7 +118,7 @@ export class DLActorGenerator extends FormApplication {
             } else if (tableResult.results[i].type == "text") {
                let tableTextmatch = tableResult.results[i].description.match(/(.*)(@UUID.*)/i);
                if (type == "ul") {
-                  this._element.find(`ul[id="${id}.text"]`).append(`<li>${await TextEditor.enrichHTML(tableTextmatch[2].replace(/(\<br\s\/>)+/i, ""), { async: true })}</li>`);
+                  this._element.find(`ul[id="${id}.text"]`).append(`<li>${await foundry.applications.ux.TextEditor.implementation.enrichHTML(tableTextmatch[2].replace(/(\<br\s\/>)+/i, ""))}</li>`);
                }
                else {
                   resultText += tableTextmatch[1].replace(/(\<br\s\/>)+/i, "");
@@ -143,7 +145,55 @@ export class DLActorGenerator extends FormApplication {
     * Trigger all the rolls
     * @param {*} html
     */
+   /** Stats and saves that must all be rolled before the character can be saved */
+   static ROLLED_STATS = ["strength", "speed", "mind", "heart", "reality", "fear", "body"];
+
+   /** Have both a Class and an Age been picked from their lists? */
+   classAndAgeChosen() {
+      const form = this.element?.[0];
+      if (!form) return false;
+      return ["system.class.uuid", "system.other.age.uuid"].every(id => !!form.querySelector(`input[id="${id}"]`)?.value);
+   }
+
+   /** Has every stat and save been rolled? */
+   allStatsRolled() {
+      const form = this.element?.[0];
+      if (!form) return false;
+      //the value inputs are pre-filled with the actor's current stats, so use the die icon: it's hidden once that stat is rolled
+      return DLActorGenerator.ROLLED_STATS.every(key => form.querySelector(`img[id="system.stats.${key}.value"]`)?.hidden === true);
+   }
+
+   /** Does the character already have anything on their sheet (items, or data that differs from a fresh character)? */
+   characterHasContent() {
+      const actor = this.object;
+      if (actor.items.size) return true;
+      const defaults = game.model?.Actor?.[actor.type] ?? {};
+      return !foundry.utils.isEmpty(foundry.utils.diffObject(defaults, actor.toObject().system));
+   }
+
+   /** Grey out Roll Everything until Class + Age are chosen, and Save until that and every stat is rolled */
+   updateGeneratorButtons() {
+      const form = this.element?.[0];
+      if (!form) return;
+      const ready = this.classAndAgeChosen();
+      const rollButton = form.querySelector('div[id="roll.everything"]');
+      const saveButton = form.querySelector('div[id="submit"]');
+      rollButton?.classList.toggle("generator-disabled", !ready);
+      if (rollButton) rollButton.title = ready ? "" : game.i18n.localize("Mosh.CharacterGenerator.Error.RollNeedsClassAge");
+      const canSave = ready && this.allStatsRolled();
+      saveButton?.classList.toggle("generator-disabled", !canSave);
+      if (saveButton) saveButton.title = canSave ? "" : game.i18n.localize("Mosh.CharacterGenerator.Error.SaveNeedsRolls");
+   }
+
    async rollEverything(html) {
+      if (!this.classAndAgeChosen()) {
+         return ui.notifications.warn(game.i18n.localize("Mosh.CharacterGenerator.Error.RollNeedsClassAge"));
+      }
+      //can be used any number of times: reset every stat and save so each click re-rolls all of them
+      for (const key of DLActorGenerator.ROLLED_STATS) {
+         html.find(`img[id="system.stats.${key}.value"]`).prop('hidden', false);
+         html.find(`input[id="system.stats.${key}.value"]`).prop('hidden', true);
+      }
       await this.rollStrength(html);
       await this.rollSpeed(html);
       await this.rollMind(html);
@@ -215,7 +265,7 @@ export class DLActorGenerator extends FormApplication {
          }
          new_skills.push(skill.uuid);
          /**we need to keep only the Uuid of the item, not the complete string (for now) */
-         let li_html = `<li>${await TextEditor.enrichHTML(skill.name, { async: true })}</li>`;
+         let li_html = `<li>${await foundry.applications.ux.TextEditor.implementation.enrichHTML(skill.name)}</li>`;
          html.find(`ul[id="system.class.skils.text"]`).append(li_html);
          
       }
@@ -294,7 +344,7 @@ export class DLActorGenerator extends FormApplication {
          }
       }
 
-      let popUpContent = await renderTemplate(template, skillPopupData);
+      let popUpContent = await foundry.applications.handlebars.renderTemplate(template, skillPopupData);
 
       return new Promise((resolve) => {
          let d = new foundry.applications.api.DialogV2({
@@ -336,7 +386,7 @@ export class DLActorGenerator extends FormApplication {
    async showOptionsDialog(list_option_skills_or) {
       let popupData = {options:list_option_skills_or};
 
-      let popUpContent = await renderTemplate("systems/cloudempress/templates/dialogs/actor-generator/actor-generator-skill-option-choice-dialog.html", popupData);
+      let popUpContent = await foundry.applications.handlebars.renderTemplate("systems/cloudempress/templates/dialogs/actor-generator/actor-generator-skill-option-choice-dialog.html", popupData);
       
       return new Promise((resolve) => {
          if(list_option_skills_or.length == 0){
@@ -479,6 +529,7 @@ export class DLActorGenerator extends FormApplication {
       }
       //update form
       this._element.find(`input[id="system.class.uuid"]`).prop("value", classUuid);
+      this.updateGeneratorButtons();
       this._element.find(`input[id="system.class.traumaresponse"]`).prop("value", droppedObject.system.trauma_response);
 
       //Apply bonuses first, so if the popup are closed or crashed the bonuses are already applyed.
@@ -489,6 +540,16 @@ export class DLActorGenerator extends FormApplication {
             this._element.find(`input[name="system.stats.${key}.bonus"]`).prop("value", value);
          }
       });
+      //the class reset every bonus above, so re-apply the selected Age's bonuses on top
+      const ageUuid = this._element.find(`input[id="system.other.age.uuid"]`).prop("value");
+      if (ageUuid) {
+         const ageItem = await fromUuid(ageUuid);
+         Object.entries(ageItem?.system.base_adjustment ?? {}).forEach(([key, value]) => {
+            if (typeof value !== "number") return;
+            const bonusInput = this._element.find(`input[name="system.stats.${key}.bonus"]`);
+            bonusInput.prop("value", (parseInt(bonusInput.prop("value")) || 0) + value);
+         });
+      }
        /**
        * Stats
        */
@@ -534,6 +595,7 @@ export class DLActorGenerator extends FormApplication {
 
       //update form with new age UUID
       this._element.find(`input[id="system.other.age.uuid"]`).prop("value", ageUuid);
+      this.updateGeneratorButtons();
 
       //Apply bonuses from new age
       let age_stats_adjustments = droppedObject.system.base_adjustment;
@@ -547,7 +609,7 @@ export class DLActorGenerator extends FormApplication {
 
    async _onDrop(event) {
       await super._onDrop(event);
-      const droppedUuid = TextEditor.getDragEventData(event);
+      const droppedUuid = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
       if (droppedUuid.type != "Item") {
          return;
       }
@@ -614,6 +676,13 @@ export class DLActorGenerator extends FormApplication {
             );
          }
       }
+
+      //an Age carried over from the character counts as picked if it matches one of the options
+      const ageName = html.find(`input[id="system.other.age.value"]`).prop("value");
+      if (ageName && !html.find(`input[id="system.other.age.uuid"]`).prop("value")) {
+         const match = html.find(`option[class="age_option"]`).toArray().find(o => o.value === ageName);
+         if (match) await this.updateAge(match.dataset.uuid);
+      }
    }
    activateListeners(html) {
       super.activateListeners(html);
@@ -622,6 +691,7 @@ export class DLActorGenerator extends FormApplication {
          this.fill_class_options(html);
          this.fill_age_options(html);
       });
+      this.updateGeneratorButtons();
 
       /** Stats  */
       html.find(`img[id="system.stats.strength.value"]`).click(ev => {
@@ -663,14 +733,13 @@ export class DLActorGenerator extends FormApplication {
        *
        */
       html.find(`input[id="system.class.value"]`).change(ev => {
+         ev.currentTarget.closest(".headerinputfield")?.classList.remove("required-missing");
          let class_name = html.find(`input[id="system.class.value"]`).prop('value');
-         if (class_name == "") {
-            //class name is empty, no class selected.
-            return;
-         }
-         let class_option = html.find(`option[class="class_option"][value="${class_name}"]`).prop('dataset');
+         let class_option = class_name == "" ? null : html.find(`option[class="class_option"][value="${class_name}"]`).prop('dataset');
          if (class_option == null) {
-            //class name is not part of the option, leave the string, and dont process uuid.
+            //empty or not one of the options: no class is selected
+            html.find(`input[id="system.class.uuid"]`).prop('value', '');
+            this.updateGeneratorButtons();
             return;
          }
          //we have a valid class item to process.
@@ -683,14 +752,13 @@ export class DLActorGenerator extends FormApplication {
        *
        */
       html.find(`input[id="system.other.age.value"]`).change(ev => {
+         ev.currentTarget.closest(".headerinputfield")?.classList.remove("required-missing");
          let age_name = html.find(`input[id="system.other.age.value"]`).prop('value');
-         if (age_name == "") {
-            //age name is empty, no age selected.
-            return;
-         }
-         let age_option = html.find(`option[class="age_option"][value="${age_name}"]`).prop('dataset');
+         let age_option = age_name == "" ? null : html.find(`option[class="age_option"][value="${age_name}"]`).prop('dataset');
          if (age_option == null) {
-            //age name is not part of the option, leave the string, and dont process uuid.
+            //empty or not one of the options: no age is selected
+            html.find(`input[id="system.other.age.uuid"]`).prop('value', '');
+            this.updateGeneratorButtons();
             return;
          }
          //we have a valid age item to process.
@@ -703,6 +771,52 @@ export class DLActorGenerator extends FormApplication {
       html.find(`div[id="submit"]`).click(ev => {
          this.submit()
       });
+   }
+
+   /**
+    * Class and Age are required: block saving until both are picked from their lists.
+    * Both the Save button and pressing Enter in a field go through here.
+    * @override
+    */
+   async _onSubmit(event, options = {}) {
+      const required = [
+         { uuid: "system.class.uuid", field: "system.class.value" },
+         { uuid: "system.other.age.uuid", field: "system.other.age.value" }
+      ];
+      const missing = required.filter(r => !this.form.querySelector(`input[id="${r.uuid}"]`)?.value);
+      for (const r of required) {
+         this.form.querySelector(`input[id="${r.field}"]`)?.closest(".headerinputfield")
+            ?.classList.toggle("required-missing", missing.includes(r));
+      }
+      if (missing.length) {
+         event.preventDefault();
+         ui.notifications.warn(game.i18n.localize("Mosh.CharacterGenerator.Error.RequiredFields"));
+         this.form.querySelector(`input[id="${missing[0].field}"]`)?.focus();
+         return;
+      }
+      if (!this.allStatsRolled()) {
+         event.preventDefault();
+         ui.notifications.warn(game.i18n.localize("Mosh.CharacterGenerator.Error.SaveNeedsRolls"));
+         return;
+      }
+      //saving replaces the whole character, so confirm first if there's anything on the sheet
+      if (this.characterHasContent()) {
+         event.preventDefault();
+         if (this._confirmingOverwrite) return;
+         this._confirmingOverwrite = true;
+         try {
+            const confirmed = await foundry.applications.api.DialogV2.confirm({
+               window: { title: game.i18n.localize("Mosh.CharacterGenerator.OverwriteTitle") },
+               content: `<p><strong>${game.i18n.localize("Mosh.CharacterGenerator.OverwriteConfirm")}</strong></p><p>${game.i18n.localize("Mosh.CharacterGenerator.OverwriteDetail")}</p>`,
+               rejectClose: false,
+               modal: true
+            });
+            if (!confirmed) return;
+         } finally {
+            this._confirmingOverwrite = false;
+         }
+      }
+      return super._onSubmit(event, options);
    }
 
    /**
@@ -732,22 +846,15 @@ export class DLActorGenerator extends FormApplication {
          for (let result of tableResult.results) {
             console.log("Processing result:", result.type, result);
 
-            if (result.type === 0 || result.type === "document") {
-               // Type 0 is a document reference
-               if (result.documentId) {
-                  itemUuids.push(result.documentId);
-                  console.log("Added document ID:", result.documentId);
+            if (result.type === CONST.TABLE_RESULT_TYPES.DOCUMENT) {
+               // Document reference (world or compendium) - V13+ stores a single UUID
+               if (result.documentUuid) {
+                  itemUuids.push(result.documentUuid);
+                  console.log("Added document UUID:", result.documentUuid);
                }
-            } else if (result.type === 2 || result.type === "compendium") {
-               // Type 2 is a compendium reference
-               if (result.documentCollection && result.documentId) {
-                  let uuid = `Compendium.${result.documentCollection}.${result.documentId}`;
-                  itemUuids.push(uuid);
-                  console.log("Added compendium UUID:", uuid);
-               }
-            } else if (result.type === 1 || result.type === "text") {
-               // Type 1 is text - try to extract all UUIDs
-               let textContent = result.text || result.getChatText?.() || "";
+            } else if (result.type === CONST.TABLE_RESULT_TYPES.TEXT) {
+               // Text - try to extract all UUIDs
+               let textContent = result.description || "";
                console.log("Text content:", textContent);
                // Use matchAll to find ALL @UUID[...] patterns in the text
                let uuidMatches = textContent.matchAll(/@UUID\[([^\]]+)\]/gi);
@@ -817,11 +924,10 @@ export class DLActorGenerator extends FormApplication {
             Loadout roll   <br />`});
         */
 
-      if (formData["system.removepreviousitems"]) {
-         let itemTypesToDelete = ["item", "armor", "weapon", "skill", "condition"];
-         let itemsToDelete = this.object.items.filter(item => itemTypesToDelete.includes(item.type));
-         await this.object.deleteEmbeddedDocuments("Item", itemsToDelete.map(item => item.id));
-      }
+      // Overwrite the character: remove every item and reset the sheet to a fresh character before applying the generated one
+      await this.object.deleteEmbeddedDocuments("Item", this.object.items.map(item => item.id));
+      const freshSystem = foundry.utils.deepClone(game.model?.Actor?.[this.object.type] ?? {});
+      await this.object.update(foundry.utils.mergeObject({ system: freshSystem }, foundry.utils.expandObject(data)));
 
       // Add skills from class
       if (formData["system.class.skills.uuid"]) {
@@ -902,7 +1008,6 @@ export class DLActorGenerator extends FormApplication {
          console.log("No age UUID in form data");
       }
 
-      this.object.update(data);
    }
 
 }

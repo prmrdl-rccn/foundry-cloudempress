@@ -3,7 +3,7 @@ import { DLActorGenerator } from "../windows/actor-generator.js";
  * Extend the basic ActorSheet with some very simple modifications
  * @extends {ActorSheet}
  */
-export class MothershipActorSheet extends ActorSheet {
+export class MothershipActorSheet extends foundry.appv1.sheets.ActorSheet {
 
   /** @override */
   static get defaultOptions() {
@@ -44,8 +44,8 @@ export class MothershipActorSheet extends ActorSheet {
     data.data.system.settings.hideWeight = game.settings.get("cloudempress", "hideWeight");
 
     data.data.enriched = [];
-    data.data.enriched.notes = await TextEditor.enrichHTML(superData.notes, {async: true});
-    data.data.enriched.biography = await TextEditor.enrichHTML(superData.biography, {async: true});
+    data.data.enriched.notes = await foundry.applications.ux.TextEditor.implementation.enrichHTML(superData.notes);
+    data.data.enriched.biography = await foundry.applications.ux.TextEditor.implementation.enrichHTML(superData.biography);
 
 
     //SKILL XP BUTTONS
@@ -108,7 +108,7 @@ export class MothershipActorSheet extends ActorSheet {
     // let totalWeight = 0;
     for (let i of sheetData.items) {
       let item = i.system;
-      i.img = i.img || DEFAULT_TOKEN;
+      i.img = i.img || CONST.DEFAULT_TOKEN;
 
       if (i.type === 'item') {
         gear.push(i);
@@ -252,8 +252,18 @@ export class MothershipActorSheet extends ActorSheet {
       var item;
       item = foundry.utils.duplicate(this.actor.getEmbeddedDocument("Item", li.dataset.itemId));
 
+      //broken armor can't be equipped
+      if (item.system.broken) return ui.notifications.warn(game.i18n.localize("Mosh.BrokenCannotEquip"));
+
       item.system.equipped = !item.system.equipped;
       this.actor.updateEmbeddedDocuments('Item', [item]);
+    });
+
+    // Toggle armor broken (marking it broken also unequips it, see MothershipItem#_preUpdate)
+    html.find('.item-broken-toggle').click(ev => {
+      const li = ev.currentTarget.closest(".item");
+      const item = this.actor.items.get(li.dataset.itemId);
+      item.update({ "system.broken": !item.system.broken });
     });
 
     // Add Inventory Item
@@ -469,6 +479,11 @@ export class MothershipActorSheet extends ActorSheet {
       this.actor.rollTable('panicCheck', null, null, null, null, null, null);
     });
 
+    // Panic Check button - straight 1d10 per the rulebook, no advantage prompt
+    html.find('.panic-roll').click(ev => {
+      this.actor.rollTable('panicCheck', '1d10', null, null, null, null, null);
+    });
+
     // Wounds - Wounds Check
     html.find('.wounds-roll').click(ev => {
       //roll wound table
@@ -612,7 +627,7 @@ export class MothershipActorSheet extends ActorSheet {
    * @param {Event} event   The originating click event
    * @private
    */
-  _onRoll(event) {
+  async _onRoll(event) {
     event.preventDefault();
     const element = event.currentTarget;
     const dataset = element.dataset;
@@ -620,7 +635,7 @@ export class MothershipActorSheet extends ActorSheet {
     if (dataset.roll) {
       let roll = new Roll(dataset.roll, this.actor.system);
       let label = dataset.label ? `Rolling ${dataset.label} to score under ${dataset.target}` : '';
-      roll.roll().toMessage({
+      (await roll.evaluate()).toMessage({
         speaker: ChatMessage.getSpeaker({ actor: this.actor }),
         flavor: label
       });
@@ -644,7 +659,7 @@ export class MothershipActorSheet extends ActorSheet {
    * @override
    */
   async _onDrop(event) {
-    const data = TextEditor.getDragEventData(event);
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
 
     if (data.type !== "Item") {
       return super._onDrop(event);

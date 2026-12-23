@@ -19,6 +19,9 @@
         <br><br>
       {{/if}}
       {{{msgOutcome}}}
+      {{#if stressPanic}}
+      <button type="button" class="panic-check-button" data-action="ce-panic-check"><i class="fas fa-bolt"></i> {{ localize 'Mosh.PanicCheck' }}</button>
+      {{/if}}
       {{#if halfDamage}}
       <br><br>@UUID[Compendium.cloudempress.macros_hotbar_0e.eyGvbBi1BhWSgfUP]{Make a Panic Check}
       {{/if}}

@@ -367,7 +367,8 @@ a.content-link {
   grid-template-areas:
   'header header header'
   'abilities saves centercol'
-  'mobilehealth mobilehealth mobilehealth';
+  'mobilehealth mobilehealth mobilehealth'
+  'jobcondition jobcondition jobcondition';
   grid-gap: 10px;
   /* background-color: rgb(226, 226, 226); */
   padding: 2px;
@@ -1602,8 +1603,15 @@ a.content-link {
   padding: 5px;
 }
 
+/* V13+ core sets .flexrow { align-items: center } outside AppV1 windows, which
+   vertically centres the header against the taller image box in chat cards. */
+.mosh .rollcontainer > .flexrow {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+
 .mosh .rollweaponh1 {
-  height: 32px;
+  min-height: 32px;
   margin-left: -8px;
   margin-right: -11px;
   font-size: 1.0rem;
@@ -1615,6 +1623,12 @@ a.content-link {
   padding: 5px;
   flex: auto;
   width: 70%;
+}
+
+/* Header without an image box (e.g. saves): mirror the left margin so it doesn't overhang the border */
+.mosh .rollweaponh1:last-child {
+  margin-right: -8px;
+  margin-bottom: 12px;
 }
  
 .mosh .rollweaponh1img {
@@ -1729,10 +1743,11 @@ a.content-link {
   grid-template-columns: 50% 50%;
 }
 .mosh form.actor-generator div.fulllabel {
-  border-radius: 2em;
+  border-radius: 0;
 }
 .mosh form.actor-generator div.ulinputfield {
   min-height: 150px;
+  border-radius: 0;
 }
 .mosh form.actor-generator .smalltext {
   font-size: 0.7rem;
@@ -1938,4 +1953,236 @@ a.content-link {
 .macro-popup-dialog label:has(input[type="radio"]:checked) {
   background: inherit !important;
   box-shadow: none !important;
+}
+/* Panic Check button in the saves column of the character sheet */
+.mosh .panic-roll {
+  cursor: pointer;
+}
+
+.mosh .panic-roll .mainstatlabel {
+  display: flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.mosh .panic-check-text {
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.mosh .panic-check-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.mosh .panic-roll:hover .panic-check-icon {
+  background: var(--ce-accent);
+}
+
+/* Critical result note and Panic Check button on roll cards */
+.mosh .crit-note {
+  margin-top: 8px;
+  font-weight: bold;
+}
+
+.mosh .panic-check-button {
+  margin-top: 8px;
+  width: 100%;
+  background: #111;
+  color: white;
+  border: none;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.mosh .panic-check-button:hover:not(:disabled) {
+  background: var(--ce-accent);
+  color: #111;
+}
+
+.mosh .panic-check-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------------------------------------- */
+/* Character sheet accent colour            */
+/* ---------------------------------------- */
+.mosh {
+  --ce-accent: #F5BB8C;
+}
+
+/* Active tab */
+.mosh.sheet.character .tabs .tab-select.active {
+  color: var(--ce-accent);
+  text-decoration-color: var(--ce-accent);
+  text-shadow: 0 0 10px rgba(245, 187, 140, 0.5);
+}
+
+/* Stat and save boxes: accent strip, accent text on hover */
+.mosh.sheet.character .mainstatlabel {
+  box-shadow: inset 4px 0 0 var(--ce-accent);
+}
+
+.mosh.sheet.character .mainstat .rollable:hover,
+.mosh.sheet.character .panic-roll:hover .mainstattext {
+  color: var(--ce-accent);
+  text-shadow: none;
+}
+
+/* Clickable labels on the light background */
+.mosh.sheet.character .resource-label.rollable:hover {
+  text-shadow: 0 0 8px var(--ce-accent);
+}
+
+/* Armor equipped/broken columns on the character sheet */
+.mosh .item-equip.equip-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mosh .item-broken-toggle {
+  cursor: pointer;
+}
+
+/* Job Condition: full-width row under the stats, styled like a stat box */
+.mosh .jobcondition {
+  grid-area: jobcondition;
+  display: flex;
+  align-items: stretch;
+  height: 50px;
+  padding-left: 5px;
+}
+
+.mosh .jobcondition .jobcondition-label {
+  left: 0;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.mosh .jobcondition .jobcondition-label .mainstattext {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.mosh .jobcondition-input {
+  flex: 1;
+  height: 100%;
+  margin: 0;
+  padding: 3px 10px;
+  box-sizing: border-box;
+  border: 3px solid #111;
+  border-radius: 0;
+  background: white;
+  color: #111;
+  font-family: "Roboto", sans-serif;
+  font-size: 11pt;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-y: auto;
+  resize: none;
+}
+
+/* Resource boxes next to the stats: keep each box's contents together and let the spare height separate the boxes */
+.mosh .health .minmaxtopstat {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+}
+
+/* Character generator */
+.mosh form.actor-generator .required-tag {
+  font-size: 0.65rem;
+  font-weight: normal;
+  text-transform: none;
+  color: rgb(117, 0, 0);
+}
+
+.mosh form.actor-generator .headerinputfield.required-missing {
+  border-color: rgb(150, 0, 0);
+  box-shadow: 0 0 0 2px rgba(150, 0, 0, 0.3);
+}
+
+/* Bonus circles: centre them on their stat/save box instead of fixed top offsets */
+.mosh form.actor-generator .mainstatwrapper {
+  align-items: center;
+}
+
+.mosh form.actor-generator .mainstatmod-input,
+.mosh form.actor-generator .mainstatmod-title {
+  top: 0;
+}
+
+/* Keep Save in the right-hand column of the bottom row */
+.mosh form.actor-generator .generator-save {
+  grid-column: 3;
+}
+
+/* Skills heading spans the full width of the list box below it */
+.mosh form.actor-generator .mainstat:has(> .fulllabel) {
+  grid-template-columns: 1fr;
+  width: 100%;
+}
+
+.mosh form.actor-generator div.fulllabel {
+  left: 0;
+  margin: 0 0.15em 0 -0.15em;
+}
+
+/* No accent strip on the generator's Skills heading */
+.mosh.sheet.character form.actor-generator div.fulllabel {
+  box-shadow: none;
+}
+
+/* Bottom buttons: centre their text vertically */
+.mosh form.actor-generator #roll\.everything .mainstatlabel,
+.mosh form.actor-generator .generator-save .mainstatlabel {
+  display: flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Roll Everything lines up with the left edge of the Skills box above it */
+.mosh form.actor-generator #roll\.everything .mainstatlabel {
+  left: 0;
+  margin-left: -0.15em;
+}
+
+/* Name / Class / Age: pack the fields together instead of spreading them over the panel's full height */
+.mosh form.actor-generator div#generator-header-grid-1col {
+  align-content: center;
+  row-gap: 8px;
+}
+
+/* Generator buttons that aren't available yet (Roll Everything needs Class + Age; Save also needs every stat rolled) */
+.mosh form.actor-generator .generator-disabled {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.mosh form.actor-generator .generator-disabled,
+.mosh form.actor-generator .generator-disabled .clicable-item {
+  cursor: not-allowed;
+}
+
+/* Foundry V13+ gives text fields an inner shadow (light theme) and a glow on focus; the system's fields don't use either */
+.mosh input:not([type="checkbox"]):not([type="radio"]),
+.mosh textarea,
+.mosh select {
+  --input-box-shadow: none;
+  box-shadow: none;
+}
+
+.mosh input:not([type="checkbox"]):not([type="radio"]):focus,
+.mosh textarea:focus,
+.mosh select:focus {
+  box-shadow: none;
+  outline: none;
 }

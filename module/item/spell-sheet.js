@@ -22,9 +22,9 @@ export class MothershipSpellSheet extends MothershipItemSheet {
     const data = await super.getData();
 
     data.enriched = [];
-    data.enriched.description = await TextEditor.enrichHTML(data.system.description, {async: true});
-    data.enriched.effect = await TextEditor.enrichHTML(data.system.effect, {async: true});
-    data.enriched.afterEffect = await TextEditor.enrichHTML(data.system.afterEffect, {async: true});
+    data.enriched.description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(data.system.description);
+    data.enriched.effect = await foundry.applications.ux.TextEditor.implementation.enrichHTML(data.system.effect);
+    data.enriched.afterEffect = await foundry.applications.ux.TextEditor.implementation.enrichHTML(data.system.afterEffect);
 
     return data;
   }

@@ -4,7 +4,7 @@
  */
 import { DLCreatureSettings } from "../settings/creature-settings.js";
 
-export class MothershipCreatureSheet extends ActorSheet {
+export class MothershipCreatureSheet extends foundry.appv1.sheets.ActorSheet {
 
     /** @override */
     static get defaultOptions() {
@@ -82,8 +82,8 @@ export class MothershipCreatureSheet extends ActorSheet {
         data.data.system.settings.hideWeight = game.settings.get("cloudempress", "hideWeight");
 
         data.data.enriched = [];
-        data.data.enriched.description = await TextEditor.enrichHTML(data.data.system.description, {async: true});
-        data.data.enriched.biography = await TextEditor.enrichHTML(data.data.system.biography, {async: true});
+        data.data.enriched.description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(data.data.system.description);
+        data.data.enriched.biography = await foundry.applications.ux.TextEditor.implementation.enrichHTML(data.data.system.biography);
         
         //SKILL XP BUTTONS
         superData.xp.html = '';
@@ -143,7 +143,7 @@ export class MothershipCreatureSheet extends ActorSheet {
         // let totalWeight = 0;
         for (let i of sheetData.items) {
         let item = i.system;
-        i.img = i.img || DEFAULT_TOKEN;
+        i.img = i.img || CONST.DEFAULT_TOKEN;
 
         if (i.type === 'ability') {
             abilities.push(i);
@@ -629,7 +629,7 @@ export class MothershipCreatureSheet extends ActorSheet {
      * @param {Event} event   The originating click event
      * @private
      */
-    _onRoll(event) {
+    async _onRoll(event) {
         event.preventDefault();
         const element = event.currentTarget;
         const dataset = element.dataset;
@@ -639,7 +639,7 @@ export class MothershipCreatureSheet extends ActorSheet {
         if (dataset.roll) {
             let roll = new Roll(dataset.roll, this.actor.system);
             let label = dataset.label ? `Rolling ${dataset.label} to score under ${dataset.target}` : '';
-            roll.roll().toMessage({
+            (await roll.evaluate()).toMessage({
                 speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                 flavor: label
             });

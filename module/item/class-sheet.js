@@ -58,13 +58,13 @@ export class MothershipClassSheet extends MothershipItemSheet {
     }*/
 
     data.enriched=[];
-    data.enriched.description = await TextEditor.enrichHTML(data.system.description, {async: true});
+    data.enriched.description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(data.system.description);
 
     return data;
   }
 
   async _onDrop(event){
-    const droppedUuid = TextEditor.getDragEventData(event);
+    const droppedUuid = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     if (droppedUuid.type != "Item"){
        return super._onDrop(event);
     }
